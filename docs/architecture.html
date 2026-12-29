@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Architecture | Agentic Payment Ops</title>
+  <meta name="description" content="How Agentic Payment Ops joins scattered logs, investigates a payment in ten steps, checks every claim and decides whether a retry is safe.">
+  <meta name="theme-color" content="#f7f3ec">
+  <link rel="canonical" href="https://notharshhaa.github.io/agentic-payment-ops/architecture.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Architecture | Agentic Payment Ops">
+  <meta property="og:description" content="How Agentic Payment Ops joins scattered logs, investigates a payment in ten steps, checks every claim and decides whether a retry is safe.">
+  <meta property="og:url" content="https://notharshhaa.github.io/agentic-payment-ops/architecture.html">
+  <meta property="og:image" content="https://notharshhaa.github.io/agentic-payment-ops/images/social.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/host-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav">
+    <nav class="wrap" aria-label="Main">
+      <a class="logo" href="./" aria-label="Agentic Payment Ops"><svg viewBox="0 0 22 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ff5420" d="M0 1h15v4H0zM15 5h6v4h-6z"/><path d="M6 12h15v4H6zM0 8h6v4H0z"/></svg></a>
+      <a href="./">Overview</a>
+      <a href="architecture.html" aria-current="page">Architecture</a>
+      <a href="security.html">Security</a>
+      <a class="repo" href="https://github.com/NotHarshhaa/agentic-payment-ops">GitHub</a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="wrap page-head">
+      <h1>Architecture</h1>
+      <p class="lead">Models investigate and explain. Code decides. A language model is good at connecting evidence and describing it, and it is not safe to let one decide whether to charge a customer again.</p>
+      <nav class="jump chips" aria-label="On this page"><a href="#system">The system</a><a href="#joining">Joining events</a><a href="#steps">Ten steps</a><a href="#causes">Causes and critic</a><a href="#safety">Safety engine</a><a href="#choices">Design choices</a></nav>
+    </section>
+    
+    <section class="section wrap" id="system">
+      <div class="head">
+        <h2>One event log, and everything else computed from it</h2>
+        <p>Payments, incidents, causes and verdicts can all be thrown away and rebuilt from the log. Every payment has a verdict before anyone opens it.</p>
+      </div>
+      <div class="map">
+        <div class="card"><h3>Logs from</h3><ul><li>Payment service</li><li>Retry service</li><li>Processor gateway</li><li>Database</li><li>Ledger</li><li>Settlement</li><li>Batch processor</li></ul></div>
+        <div class="core ember">
+          <div class="plate"><h3>Event log</h3><p>Append-only. Repeated events are ignored, and records not labelled synthetic are refused.</p></div>
+          <div class="split">
+            <div class="plate"><h3>Assessment</h3><p>Runs when events arrive. Joins them, compares the records, finds shared incidents and gives every payment a verdict.</p></div>
+            <div class="plate"><h3>Investigation</h3><p>Runs when a person asks. A LangGraph workflow studies one payment and streams each step to the browser.</p></div>
+          </div>
+          <div class="plate dark full"><h3>Safety engine</h3><p>The same seven checks serve both paths, the simulator and the evaluation. It is the only way to reach a recommendation.</p></div>
+        </div>
+        <div class="card"><h3>Used by</h3><ul><li>Dashboard<small>Queue, cases, incidents</small></li><li>Copilot<small>Read-only answers</small></li><li>Simulator<small>What-if questions</small></li><li>REST API<small>With an OpenAPI page</small></li><li>Audit log<small>And CSV export</small></li></ul></div>
+      </div>
+      <ul class="optional" aria-label="Optional services">
+        <li><b>Gemini</b><span>Without a key, built-in rules explain causes and answer questions.</span></li>
+        <li><b>PostgreSQL and Redis</b><span>Without them, SQLite and in-memory locks serve one worker.</span></li>
+        <li><b>Kafka</b><span>Without it, events arrive through the API and the import page.</span></li>
+        <li><b>Prometheus, Grafana, Jaeger</b><span>Without them, metrics stay on an endpoint and traces are not sent.</span></li>
+      </ul>
+    </section>
+    
+    <section class="section wrap" id="joining">
+      <div class="head">
+        <h2>Searching by transaction ID finds 3 of 10 events</h2>
+        <p>The processor never logs our transaction ID, and settlement logs only the processor's reference. Add one identifier at a time to see TXN-500000 come together.</p>
+      </div>
+      <div id="join">
+        <div class="chips" role="tablist" aria-label="Identifiers in use">
+          <button type="button" role="tab" class="chip" id="join-txn" aria-controls="join-panel" aria-selected="true" tabindex="0" data-id="txn">Transaction ID only</button>
+          <button type="button" role="tab" class="chip" id="join-key" aria-controls="join-panel" aria-selected="false" tabindex="-1" data-id="key">Add idempotency key</button>
+          <button type="button" role="tab" class="chip" id="join-trace" aria-controls="join-panel" aria-selected="false" tabindex="-1" data-id="trace">Add trace ID</button>
+          <button type="button" role="tab" class="chip" id="join-ref" aria-controls="join-panel" aria-selected="false" tabindex="-1" data-id="ref">Add processor reference</button>
+        </div>
+        <div class="card join" id="join-panel" role="tabpanel" aria-labelledby="join-txn">
+          <p class="count" aria-live="polite"><b>3 of 10</b><span>events carry the transaction ID. None of them says the customer was charged.</span></p>
+          <table>
+            <thead><tr><th scope="col">Event</th><th scope="col">Logged by</th><th scope="col">Transaction ID</th><th scope="col">Idempo&shy;tency key</th><th scope="col">Trace ID</th><th scope="col">Processor reference</th></tr></thead>
+            <tbody>
+              <tr data-by="txn" class="fresh"><td>Payment initiated</td><td class="mut">Payment service</td><td><span class="dot on" role="img" aria-label="Yes"></span></td><td><span class="dot on" role="img" aria-label="Yes"></span></td><td><span class="dot on" role="img" aria-label="Yes"></span></td><td><span class="dot" role="img" aria-label="No"></span></td></tr>
+              <tr data-by="key" class="lost"><td>Request sent</td><td class="mut">Processor gateway</td><td><span class="dot" role="img" aria-label="No"></span></td><td><span class="dot on" role="img" aria-label="Yes"></span></td><td><span class="dot on" role="img" aria-label="Yes"></span></td><td><span class="dot" role="img" aria-label="No"></span></td></tr>
+              <tr data-by="trace" class="lost"><td>Charge accepted</td><td class="mut">Processor gateway</td><td><span class="dot" role="img" aria-label="No"></span></td><td><span class="dot" role="img" aria-label="No"></span></td><td><span class="dot on" role="img" aria-label="Yes"></span></td><td><span class="dot on" role="img" aria-label="Yes"></span></td></tr>
+              <tr data-by="txn" class="fresh"><td>Timed out after 30 s</td><td class="mut">Payment service</td><td><span class="dot on" role="img" aria-label="Yes"></span></td><td><span class="dot" role="img" aria-label="No"></span></td><td><span class="dot on" role="img" aria-label="Yes"></span></td><td><span class="dot" role="img" aria-label="No"></span></td></tr>
+              <tr data-by="txn" class="fresh"><td>Retry attempted</td><td class="mut">Retry service</td><td><span class="dot on" role="img" aria-label="Yes"></span></td><td><span class="dot on" role="img" aria-label="Yes"></span></td><td><span class="dot on" role="img" aria-label="Yes"></span></td><td><span class="dot" role="img" aria-label="No"></span></td></tr>
+              <tr data-by="key" class="lost"><td>Request sent again</td><td class="mut">Processor gateway</td><td><span class="dot" role="img" aria-label="No"></span></td><td><span class="dot on" role="img" aria-label="Yes"></span></td><td><span class="dot on" role="img" aria-label="Yes"></span></td><td><span class="dot" role="img" aria-label="No"></span></td></tr>
+              <tr data-by="trace" class="lost"><td>Original acceptance returned</td><td class="mut">Processor gateway</td><td><span class="dot" role="img" aria-label="No"></span></td><td><span class="dot" role="img" aria-label="No"></span></td><td><span class="dot on" role="img" aria-label="Yes"></span></td><td><span class="dot on" role="img" aria-label="Yes"></span></td></tr>
+              <tr data-by="trace" class="lost"><td>Connection error</td><td class="mut">Database</td><td><span class="dot" role="img" aria-label="No"></span></td><td><span class="dot" role="img" aria-label="No"></span></td><td><span class="dot on" role="img" aria-label="Yes"></span></td><td><span class="dot" role="img" aria-label="No"></span></td></tr>
+              <tr data-by="ref" class="lost"><td>Ledger entry not written</td><td class="mut">Ledger</td><td><span class="dot" role="img" aria-label="No"></span></td><td><span class="dot" role="img" aria-label="No"></span></td><td><span class="dot" role="img" aria-label="No"></span></td><td><span class="dot on" role="img" aria-label="Yes"></span></td></tr>
+              <tr data-by="ref" class="lost"><td>Awaiting settlement</td><td class="mut">Settlement</td><td><span class="dot" role="img" aria-label="No"></span></td><td><span class="dot" role="img" aria-label="No"></span></td><td><span class="dot" role="img" aria-label="No"></span></td><td><span class="dot on" role="img" aria-label="Yes"></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="three stack-gap">
+        <div class="card"><h3>Some links are not trusted</h3><p>A trace that covers several payments, such as one per batch, is never used to join them. Batch IDs and timestamps only add context.</p></div>
+        <div class="card"><h3>Different keys, same purchase</h3><p>Two payments with the same merchant, customer and amount within 30 minutes are flagged as a suspected duplicate.</p></div>
+        <div class="card"><h3>Lost logs count against a retry</h3><p>A charge that belongs to no known payment holds back any uncharged payment it could belong to.</p></div>
+      </div>
+    </section>
+    
+    <section class="section wrap" id="steps">
+      <div class="head">
+        <h2>Ten steps, and what each found for TXN-500000</h2>
+        <p>Gemini can help in three of them. If it is slow, down or wrong, the step uses its rule-based answer and says so. Healthy payments skip the evidence, cause and critic steps.</p>
+      </div>
+      <div class="card">
+        <ol class="steps">
+          <li><b>Event correlation</b><div><p>Joins events from different systems into one payment.</p><p>Found 10 events from 6 services, joined by transaction id, idempotency key, trace id, processor ref.</p></div><span class="tone">Code</span></li>
+          <li><b>Timeline</b><div><p>Orders them, and adds infrastructure events from the same time.</p><p>Ordered 10 events over 2 minutes, with 2 infrastructure events around them.</p></div><span class="tone">Code</span></li>
+          <li><b>Failure analysis</b><div><p>Decides whether the failure is shared or specific to this payment.</p><p>The money moved, but the records do not agree. Database connection pool exhausted on ledger-db-primary also hit 49 other payments.</p></div><span class="tone">Code</span></li>
+          <li><b>Reconciliation</b><div><p>Compares the processor, ledger and settlement records.</p><p>The processor accepted the charge, but the ledger has no entry for it.</p></div><span class="tone">Code</span></li>
+          <li><b>Evidence search</b><div><p>Looks beyond the payment, for example at other traffic on the same database.</p><p>Made 3 lookups. 50 of 55 ledger writes on ledger-db-primary failed within 10 minutes of this payment. It raised 2 alerts.</p></div><span class="tone warning">Gemini can add lookups</span></li>
+          <li><b>Root cause</b><div><p>Tests every known cause, then explains the one that fits.</p><p>The processor accepted the charge, but the ledger could not get a database connection to record it. The same incident on ledger-db-primary hit 50 payments. Ruled out 13 of 14 known causes.</p></div><span class="tone warning">Gemini can write it</span></li>
+          <li><b>Evidence critic</b><div><p>Checks that explanation against the log.</p><p>Approved: 6 of 6 checks passed, with 5 events cited.</p></div><span class="tone">Code</span></li>
+          <li><b>Safety engine</b><div><p>Runs the seven retry checks.</p><p>A retry is not allowed: 4 of 7 checks passed.</p></div><span class="tone good">Never Gemini</span></li>
+          <li><b>Recovery proposal</b><div><p>Suggests actions and next steps.</p><p>Proposed: do not retry, reconcile.</p></div><span class="tone warning">Gemini can write it</span></li>
+          <li><b>Safety sign-off</b><div><p>Removes anything the verdict does not allow.</p><p>Approved: do not retry, reconcile.</p></div><span class="tone good">Never Gemini</span></li>
+        </ol>
+      </div>
+    </section>
+    
+    <section class="section wrap" id="causes">
+      <div class="head">
+        <h2>Causes compete, and the winner is checked</h2>
+        <p>Fourteen known causes each list the signs they would leave in the log and what would rule them out. All are tested on every problem payment, so the case shows why a duplicate charge was ruled out, not only that a database failure was chosen.</p>
+      </div>
+      <figure class="screen" data-gif="images/demo-evidence.gif"><img src="images/demo-evidence.webp" width="1080" height="675" alt="A cited event is selected and the timeline jumps to that log line, then the 13 causes that were ruled out open with a reason for each" loading="lazy"><figcaption>From a claim to its log line, then the 13 causes that do not fit.</figcaption></figure>
+      <div class="two stack-gap">
+        <div class="card"><h3 style="margin-bottom:18px">The evidence critic checks six things</h3><ul class="ticks"><li><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"/></svg></span><b>Cited events exist</b><span>Every event ID in the explanation is in the log.</span></li><li><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"/></svg></span><b>Nothing invented</b><span>Every ID in the text appears in the evidence.</span></li><li><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"/></svg></span><b>Citations show this cause</b><span>They are the kind of event this cause leaves behind.</span></li><li><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"/></svg></span><b>Not ruled out</b><span>The evidence does not contradict it.</span></li><li><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"/></svg></span><b>Scope fits</b><span>It is right about whether other payments are affected.</span></li><li><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"/></svg></span><b>Timing fits</b><span>The cause came before its effect.</span></li></ul></div>
+        <div class="card"><h3>The critic is code, not a second model</h3><p>So it cannot be persuaded. An explanation from Gemini that fails goes back once, with the reasons. If it fails again, the rules' explanation is used, and the case says how many answers were rejected.</p>
+          <h3 style="margin-top:34px">Agents can look, and nothing else</h3><p>They can trace an identifier, check a resource, check a batch, read a payment and read the policy. The code makes the obvious lookups itself. A model may add up to four, and the toolbox enforces that limit as well as the client.</p></div>
+      </div>
+    </section>
+    
+    <section class="section wrap" id="safety">
+      <div class="head">
+        <h2>A retry needs all seven checks</h2>
+        <p>Missing evidence counts as unknown, not as failure. That single rule is why a silent timeout is held and not retried.</p>
+      </div>
+      <div class="two">
+        <div class="card"><ul class="ticks"><li><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"/></svg></span><b>Processor acknowledgement</b><span>Every attempt is confirmed not to have charged the customer.</span></li><li><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"/></svg></span><b>Transaction state</b><span>No ledger entry or settlement record exists.</span></li><li><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"/></svg></span><b>State transitions</b><span>Each charge moved only through allowed states.</span></li><li><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"/></svg></span><b>Idempotency key</b><span>Every attempt used the same key, for the same amount.</span></li><li><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"/></svg></span><b>Duplicate attempts</b><span>There is no second charge or matching payment.</span></li><li><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"/></svg></span><b>Retry limit</b><span>Attempts remain.</span></li><li><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"/></svg></span><b>Recovery policy</b><span>The reason is retryable, the incident is over and the amount is under the limit.</span></li></ul></div>
+        <div>
+          <div class="code"><pre><span style="--in:2ch"><i>def</i> enforce(proposed, verdict):
+</span><span style="--in:6ch">    <em>"""Apply the verdict to a proposal. A proposal can</em>
+</span><span style="--in:6ch">    <em>make the outcome stricter, never looser."""</em>
+</span><span style="--in:6ch">    <i>if</i> verdict.retry_permitted:
+</span><span style="--in:10ch">        <em># Choosing to wait or ask a person is always</em>
+</span><span style="--in:10ch">        <em># acceptable. Mixed signals are not.</em>
+</span><span style="--in:10ch">        <i>return</i> proposed <i>if</i> proposed <i>in</i> (
+</span><span style="--in:14ch">            [RETRY], [HOLD], [ESCALATE], [HOLD, ESCALATE]
+</span><span style="--in:10ch">        ) <i>else</i> verdict.actions
+</span><span style="--in:6ch">    <i>if</i> ESCALATE <i>in</i> proposed <i>and</i> ESCALATE <i>not in</i> verdict.actions:
+</span><span style="--in:10ch">        <i>return</i> [*verdict.actions, ESCALATE]
+</span><span style="--in:6ch">    <i>return</i> verdict.actions</span></pre></div>
+          <div class="card stack-gap"><h3>The only route to a recommendation</h3><p>This function, with its types left out here, sits between every proposal and every recommendation. Read it in <a href="https://github.com/NotHarshhaa/agentic-payment-ops/blob/master/backend/safety/engine.py">backend/safety/engine.py</a>.</p></div>
+        </div>
+      </div>
+    </section>
+    
+    <section class="section wrap" id="choices">
+      <div class="head">
+        <h2>Design choices, and what each one costs</h2>
+      </div>
+      <div class="card">
+        <table class="stack">
+          <thead><tr><th scope="col" style="width:24%">Choice</th><th scope="col" style="width:40%">Why</th><th scope="col">What it costs</th></tr></thead>
+          <tbody>
+            <tr><td>Rebuild from the log</td><td class="mut" data-l="Why">Any verdict can be computed again, and a fixed rule corrects old cases too.</td><td class="mut" data-l="Cost">Each rebuild reads every event. That suits thousands of events, not millions.</td></tr>
+            <tr><td>Rules first, model second</td><td class="mut" data-l="Why">Everything works without a key and keeps working when Gemini is down.</td><td class="mut" data-l="Cost">A new kind of failure needs a new cause written by hand.</td></tr>
+            <tr><td>Treat silence as unknown</td><td class="mut" data-l="Why">A customer is never charged again on a guess.</td><td class="mut" data-l="Cost">The more logs are missing, the more payments wait for a person.</td></tr>
+            <tr><td>One entry point</td><td class="mut" data-l="Why">The app, the simulator and the evaluation run the same code, so the tests measure what users get.</td><td class="mut" data-l="Cost">A change to the workflow affects all three at once.</td></tr>
+            <tr><td>Optional services</td><td class="mut" data-l="Why">It starts with one Docker command and grows into eight services.</td><td class="mut" data-l="Cost">Without Redis, locks are correct for one worker only.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="three stack-gap">
+        <div class="card"><h3>Backend</h3><p>Python, FastAPI, Pydantic, SQLAlchemy and LangGraph, with Gemini through Google's own client.</p></div>
+        <div class="card"><h3>Dashboard</h3><p>Next.js, React and Tailwind CSS. Investigations stream to the page as each step finishes.</p></div>
+        <div class="card"><h3>Operations</h3><p>Docker Compose, PostgreSQL, Redis, Kafka, Prometheus, Grafana and Jaeger.</p></div>
+      </div>
+      <p class="caveat"><a href="https://github.com/NotHarshhaa/agentic-payment-ops/blob/master/docs/architecture.md">The architecture notes</a> in the repository go further, including how to change the event format.</p>
+    </section>
+    
+    <section class="section wrap">
+      <div class="next ember"><div><h2>What stops the AI from causing harm?</h2><p>The controls, the test behind each one, and what is still missing before real payments.</p></div><a class="button pale" href="security.html">Security and governance</a></div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <p>Synthetic data only. This platform recommends and never moves money.</p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/NotHarshhaa/agentic-payment-ops">Source code</a>
+        <a href="https://github.com/NotHarshhaa/agentic-payment-ops/actions">Test runs</a>
+        <a href="https://github.com/NotHarshhaa/agentic-payment-ops/blob/master/LICENSE">MIT license</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

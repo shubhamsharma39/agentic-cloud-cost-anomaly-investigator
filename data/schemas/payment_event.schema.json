@@ -1,0 +1,270 @@
+{
+  "$defs": {
+    "EventType": {
+      "enum": [
+        "PAYMENT_INITIATED",
+        "PAYMENT_TIMEOUT",
+        "PAYMENT_COMPLETED",
+        "PAYMENT_FAILED",
+        "RETRY_ATTEMPTED",
+        "PROCESSOR_REQUEST_SENT",
+        "PROCESSOR_ACCEPTED",
+        "PROCESSOR_REJECTED",
+        "PROCESSOR_UNREACHABLE",
+        "PROCESSOR_OUTAGE_STARTED",
+        "PROCESSOR_OUTAGE_ENDED",
+        "BATCH_STARTED",
+        "BATCH_ITEM_FAILED",
+        "BATCH_WORKER_CRASHED",
+        "BATCH_WORKER_RECOVERED",
+        "BATCH_FINISHED",
+        "DB_CONNECTION_ERROR",
+        "DB_POOL_EXHAUSTED",
+        "DB_POOL_RECOVERED",
+        "LEDGER_POSTED",
+        "LEDGER_POST_FAILED",
+        "SETTLEMENT_PENDING",
+        "SETTLEMENT_SETTLED",
+        "POLICY_RECORDED"
+      ],
+      "title": "EventType",
+      "type": "string"
+    },
+    "Service": {
+      "enum": [
+        "payment-service",
+        "retry-service",
+        "processor-gateway",
+        "batch-processor",
+        "database",
+        "ledger",
+        "settlement",
+        "safety-policy"
+      ],
+      "title": "Service",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One normalized log event from any payment service.",
+  "properties": {
+    "event_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Event Id",
+      "type": "string"
+    },
+    "timestamp": {
+      "format": "date-time",
+      "title": "Timestamp",
+      "type": "string"
+    },
+    "service": {
+      "$ref": "#/$defs/Service"
+    },
+    "event_type": {
+      "$ref": "#/$defs/EventType"
+    },
+    "transaction_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Transaction Id"
+    },
+    "trace_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Trace Id"
+    },
+    "idempotency_key": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Idempotency Key"
+    },
+    "processor_ref": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Processor Ref"
+    },
+    "batch_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Batch Id"
+    },
+    "attempt": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Attempt"
+    },
+    "amount_minor": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Amount Minor"
+    },
+    "currency": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Z]{3}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Currency"
+    },
+    "merchant_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Merchant Id"
+    },
+    "customer_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Customer Id"
+    },
+    "resource": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Resource"
+    },
+    "reason_code": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason Code"
+    },
+    "message": {
+      "default": "",
+      "maxLength": 500,
+      "title": "Message",
+      "type": "string"
+    },
+    "retry_allowed": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Retry Allowed"
+    },
+    "retry_limit": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Retry Limit"
+    },
+    "synthetic": {
+      "const": true,
+      "title": "Synthetic",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "event_id",
+    "timestamp",
+    "service",
+    "event_type",
+    "synthetic"
+  ],
+  "title": "PaymentEvent",
+  "type": "object"
+}

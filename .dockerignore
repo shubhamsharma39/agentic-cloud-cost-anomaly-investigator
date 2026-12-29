@@ -1,0 +1,16 @@
+.git
+.claude
+.venv
+**/__pycache__
+**/.pytest_cache
+**/node_modules
+**/.next
+**/.env
+**/.env*.local
+**/*.db
+**/*.db-shm
+**/*.db-wal
+data/synthetic/events.json
+data/synthetic/out
+docs
+tests

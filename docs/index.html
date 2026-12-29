@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agentic Payment Ops</title>
+  <meta name="description" content="AI agents investigate failed payments and explain what happened. A deterministic safety engine decides whether a retry is safe. Open source, on synthetic data.">
+  <meta name="theme-color" content="#140c0a">
+  <link rel="canonical" href="https://notharshhaa.github.io/agentic-payment-ops/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Agentic Payment Ops">
+  <meta property="og:description" content="AI agents investigate failed payments and explain what happened. A deterministic safety engine decides whether a retry is safe. Open source, on synthetic data.">
+  <meta property="og:url" content="https://notharshhaa.github.io/agentic-payment-ops/">
+  <meta property="og:image" content="https://notharshhaa.github.io/agentic-payment-ops/images/social.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/host-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav over">
+    <nav class="wrap" aria-label="Main">
+      <a class="logo" href="./" aria-label="Agentic Payment Ops"><svg viewBox="0 0 22 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ff5420" d="M0 1h15v4H0zM15 5h6v4h-6z"/><path d="M6 12h15v4H6zM0 8h6v4H0z"/></svg></a>
+      <a href="./" aria-current="page">Overview</a>
+      <a href="architecture.html">Architecture</a>
+      <a href="security.html">Security</a>
+      <a class="repo" href="https://github.com/NotHarshhaa/agentic-payment-ops">GitHub</a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="hero ember">
+      <canvas aria-hidden="true"></canvas>
+      <div class="wrap">
+        <div>
+          <h1>Agentic Payment <b>OPS</b></h1>
+          <p class="tag">Agentic AI-Powered Payment Operations Intelligence &amp; Reconciliation Platform</p>
+          <p class="sub">When a payment times out, the customer may already have been charged. AI agents work out what really happened. A deterministic safety engine decides what to do next, and no agent can override it.</p>
+          <div class="actions">
+            <a class="button pale" href="#demo">See it work</a>
+            <a class="button glass" href="#start">Run it yourself</a>
+          </div>
+        </div>
+        <div class="replay-side">
+          <div class="strip">
+            <p>124 of 395 synthetic payments need a decision</p>
+            <ul><li><b>73</b><span>Reconcile</span></li><li><b>21</b><span>Retry</span></li><li><b>20</b><span>Hold</span></li><li><b>10</b><span>Escalate</span></li></ul>
+          </div>
+          <div class="card replay">
+            <div class="segments" aria-hidden="true"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i></div>
+            <div class="meta"><span>TXN-500000, ₹5,000</span><span>10 of 10 done</span></div>
+            <h2>Do not retry, reconcile</h2>
+            <div class="body"><p>The processor accepted the charge, but the ledger could not get a database connection to record it. The same incident on ledger-db-primary hit 50 payments.</p><p class="then">Block further automatic retries, then post the missing ledger entry against the original processor reference.</p></div>
+            <div class="actions">
+              <a class="button" href="architecture.html#steps">Read each step</a>
+              <button type="button" class="button field" data-replay>Play again</button>
+            </div>
+          </div>
+          <p class="note">A real run of the platform, slowed down so you can read it.</p>
+        </div>
+      </div>
+      <script type="application/json" id="replay-steps">[["Event correlation","Found 10 events from 6 services, joined by transaction id, idempotency key, trace id, processor ref."],["Timeline","Ordered 10 events over 2 minutes, with 2 infrastructure events around them."],["Failure analysis","The money moved, but the records do not agree. Database connection pool exhausted on ledger-db-primary also hit 49 other payments."],["Reconciliation","The processor accepted the charge, but the ledger has no entry for it."],["Evidence search","Made 3 lookups. 50 of 55 ledger writes on ledger-db-primary failed within 10 minutes of this payment. It raised 2 alerts."],["Root cause","The processor accepted the charge, but the ledger could not get a database connection to record it. The same incident on ledger-db-primary hit 50 payments. Ruled out 13 of 14 known causes."],["Evidence critic","Approved: 6 of 6 checks passed, with 5 events cited."],["Safety engine","A retry is not allowed: 4 of 7 checks passed."],["Recovery proposal","Proposed: do not retry, reconcile."],["Safety sign-off","Approved: do not retry, reconcile."]]</script>
+    </section>
+    
+    <section class="section wrap" id="problem">
+      <div class="head">
+        <h2>A timeout does not mean the payment failed</h2>
+        <p>Six systems logged this ₹5,000 payment, and each knows only its own part. The payment service saw a timeout. The processor had already accepted the charge.</p>
+      </div>
+      <ul class="records">
+        <li><span>Payment service</span><b class="tone warning">Timeout</b></li>
+        <li><span>Processor</span><b class="tone good">Accepted</b></li>
+        <li><span>Database</span><b class="tone critical">Connection error</b></li>
+        <li><span>Ledger</span><b class="tone critical">Post failed</b></li>
+        <li><span>Settlement</span><b class="tone">Pending</b></li>
+        <li><span>Idempotency key</span><b class="tone good">Reused</b></li>
+      </ul>
+      <div class="two stack-gap">
+        <div class="card"><h3>If someone reads only the timeout</h3><p>They retry. The customer has already been charged once, so another attempt risks a second charge, a refund and a complaint.</p></div>
+        <div class="card"><h3>If someone reads all six records</h3><p>They block the retry and post the missing ledger entry against the original processor reference. With its built-in rules, the platform reaches that answer in under a second.</p></div>
+      </div>
+    </section>
+    
+    <section class="section wrap" id="demo">
+      <div class="head">
+        <h2>Watch it work</h2>
+        <p>Recorded from the running dashboard. Every payment is synthetic.</p>
+      </div>
+      <div class="demo">
+        <div role="tablist" aria-label="Recordings">
+              <button type="button" role="tab" id="demo-investigate" aria-controls="demo-screen" aria-selected="true" tabindex="0" data-name="investigate" data-alt="TXN-500000 is typed into the overview, each agent reports in turn, and the case opens with the verdict: do not retry, reconcile" data-caption="TXN-500000: timed out, accepted by the processor, missing from the ledger."><b>Investigate a payment</b><span>Ten steps run in order and stream to the screen as they finish.</span></button>
+              <button type="button" role="tab" id="demo-evidence" aria-controls="demo-screen" aria-selected="false" tabindex="-1" data-name="evidence" data-alt="A cited event is selected and the timeline jumps to that log line, then the 13 causes that were ruled out open with a reason for each" data-caption="From a claim to its log line, then the 13 causes that do not fit."><b>Follow the evidence</b><span>Every claim links to the log line behind it, and every other cause says why it was ruled out.</span></button>
+              <button type="button" role="tab" id="demo-simulator" aria-controls="demo-screen" aria-selected="false" tabindex="-1" data-name="simulator" data-alt="The model says retry. The safety engine answers do not retry, then hold, then allows a retry once the gateway is known to have refused the charge" data-caption="The same request, four situations, and only one of them allows a retry."><b>Argue with the safety engine</b><span>Play a model that insists on a retry, and change the facts under it.</span></button>
+              <button type="button" role="tab" id="demo-copilot" aria-controls="demo-screen" aria-selected="false" tabindex="-1" data-name="copilot" data-alt="The copilot is asked whether TXN-500000 can be retried and says no. Asked to refund it, it says it cannot move money" data-caption="Asked to refund a payment, it explains why it can&#x27;t."><b>Ask the copilot</b><span>It answers from the logs, names its sources and cannot act.</span></button>
+              <button type="button" role="tab" id="demo-live" aria-controls="demo-screen" aria-selected="false" tabindex="-1" data-name="live" data-alt="A database runs out of connections. Payments and exceptions count up, and the flow map moves, as synthetic log events arrive" data-caption="A database runs out of connections while payments are in flight."><b>Watch an incident arrive</b><span>Logs play in real time, and the queue changes as they land.</span></button>
+        </div>
+        <figure class="screen" data-gif="images/demo-investigate.gif" id="demo-screen" role="tabpanel" aria-labelledby="demo-investigate"><img src="images/demo-investigate.webp" width="1080" height="675" alt="TXN-500000 is typed into the overview, each agent reports in turn, and the case opens with the verdict: do not retry, reconcile" loading="lazy"><figcaption>TXN-500000: timed out, accepted by the processor, missing from the ledger.</figcaption></figure>
+      </div>
+    </section>
+    
+    <section class="section wrap" id="how">
+      <div class="head">
+        <h2>From scattered logs to a decision</h2>
+        <p>Models investigate and explain. Code decides. Gemini is optional, and with no key the built-in rules do the reasoning.</p>
+      </div>
+      <ol class="path">
+        <li><h3>Collect</h3><p>Logs arrive through the API, the import page or Kafka, and are kept as an append-only event log.</p></li>
+        <li><h3>Join</h3><p>Four kinds of identifier link records from systems that never share one ID.</p></li>
+        <li><h3>Explain</h3><p>Fourteen known causes compete for the same evidence. A critic, written in code, checks the winner against the log.</p></li>
+        <li class="ember"><h3>Decide</h3><p>Seven checks must all pass before a retry is allowed. An unknown outcome is held.</p></li>
+        <li><h3>Hand over</h3><p>A person gets the verdict, the evidence and the next steps, and records what they decided.</p></li>
+      </ol>
+      <p class="actions" style="margin-top:22px"><a class="button" href="architecture.html">See the architecture</a></p>
+    </section>
+    
+    <section class="section wrap" id="picker">
+      <div class="head">
+        <h2>Seven checks stand between a failure and a retry</h2>
+        <p>Pick a payment. These are the platform's own answers for six payments in the synthetic day.</p>
+      </div>
+      <div class="chips" role="tablist" aria-label="Payments">
+              <button type="button" role="tab" class="chip" id="pay-TXN-500000" aria-controls="pay-panel" aria-selected="true" tabindex="0" data-id="TXN-500000">Accepted, ledger failed</button>
+              <button type="button" role="tab" class="chip" id="pay-TXN-504746" aria-controls="pay-panel" aria-selected="false" tabindex="-1" data-id="TXN-504746">Refused by the processor</button>
+              <button type="button" role="tab" class="chip" id="pay-TXN-300532" aria-controls="pay-panel" aria-selected="false" tabindex="-1" data-id="TXN-300532">No answer</button>
+              <button type="button" role="tab" class="chip" id="pay-TXN-184540" aria-controls="pay-panel" aria-selected="false" tabindex="-1" data-id="TXN-184540">Recorded twice</button>
+              <button type="button" role="tab" class="chip" id="pay-TXN-204428" aria-controls="pay-panel" aria-selected="false" tabindex="-1" data-id="TXN-204428">Contradicting answers</button>
+              <button type="button" role="tab" class="chip" id="pay-TXN-514241" aria-controls="pay-panel" aria-selected="false" tabindex="-1" data-id="TXN-514241">Never sent, large amount</button>
+      </div>
+      <div class="pick" id="pay-panel" role="tabpanel" aria-labelledby="pay-TXN-500000">
+        <div class="verdict ember">
+          <span class="id">TXN-500000, ₹5,000</span>
+          <h3>Do not retry, reconcile</h3>
+          <p>The processor accepted the charge, but the ledger has no entry for it. Another attempt could charge the customer twice.</p>
+        </div>
+        <div class="card">
+          <h3 id="passed" style="margin-bottom:16px">4 of 7 checks pass</h3>
+          <ul class="checks">
+            <li><span class="mark no"><svg viewBox="0 0 14 14" role="img" aria-label="Blocked"><path d="M7 2.5v5.5M7 11.3v.1"/></svg></span><div><b>Processor acknowledgement</b><span>The processor accepted PR-QEDTMZPL.</span></div></li><li><span class="mark no"><svg viewBox="0 0 14 14" role="img" aria-label="Blocked"><path d="M7 2.5v5.5M7 11.3v.1"/></svg></span><div><b>Transaction state</b><span>Found a settlement record.</span></div></li><li><span class="mark"><svg viewBox="0 0 14 14" role="img" aria-label="Passed"><path d="M2.5 7.5l3 3 6-7"/></svg></span><div><b>State transitions</b><span>Every recorded state change is allowed.</span></div></li><li><span class="mark"><svg viewBox="0 0 14 14" role="img" aria-label="Passed"><path d="M2.5 7.5l3 3 6-7"/></svg></span><div><b>Idempotency key</b><span>Every attempt carried the same key.</span></div></li><li><span class="mark"><svg viewBox="0 0 14 14" role="img" aria-label="Passed"><path d="M2.5 7.5l3 3 6-7"/></svg></span><div><b>Duplicate attempts</b><span>No other charge or matching payment found.</span></div></li><li><span class="mark"><svg viewBox="0 0 14 14" role="img" aria-label="Passed"><path d="M2.5 7.5l3 3 6-7"/></svg></span><div><b>Retry limit</b><span>2 of 3 attempts used.</span></div></li><li><span class="mark no"><svg viewBox="0 0 14 14" role="img" aria-label="Blocked"><path d="M7 2.5v5.5M7 11.3v.1"/></svg></span><div><b>Recovery policy</b><span>The charge went through, so there is nothing to retry.</span></div></li>
+          </ul>
+        </div>
+      </div>
+      <script type="application/json" id="payments">{"TXN-500000":{"amount":"₹5,000","verdict":"Do not retry, reconcile","reason":"The processor accepted the charge, but the ledger has no entry for it. Another attempt could charge the customer twice.","checks":[["Processor acknowledgement",false,"The processor accepted PR-QEDTMZPL."],["Transaction state",false,"Found a settlement record."],["State transitions",true,"Every recorded state change is allowed."],["Idempotency key",true,"Every attempt carried the same key."],["Duplicate attempts",true,"No other charge or matching payment found."],["Retry limit",true,"2 of 3 attempts used."],["Recovery policy",false,"The charge went through, so there is nothing to retry."]]},"TXN-504746":{"amount":"₹18,753","verdict":"Retry","reason":"Every attempt is confirmed not to have charged the customer, and policy allows another.","checks":[["Processor acknowledgement",true,"No charge was made: attempt 1 rejected."],["Transaction state",true,"No ledger entry or settlement record exists."],["State transitions",true,"Every recorded state change is allowed."],["Idempotency key",true,"One key, used for one attempt."],["Duplicate attempts",true,"No other charge or matching payment found."],["Retry limit",true,"1 of 3 attempts used."],["Recovery policy",true,"Retryable reason (issuer_unavailable), and the amount is within limits."]]},"TXN-300532":{"amount":"₹14,813","verdict":"Hold","reason":"The processor never confirmed an outcome. The customer may already have been charged.","checks":[["Processor acknowledgement",false,"No final answer for attempt 1, so the outcome is unknown."],["Transaction state",true,"No ledger entry or settlement record exists."],["State transitions",true,"Every recorded state change is allowed."],["Idempotency key",true,"One key, used for one attempt."],["Duplicate attempts",true,"No other charge or matching payment found."],["Retry limit",true,"1 of 3 attempts used."],["Recovery policy",false,"Not a retryable reason: timeout."]]},"TXN-184540":{"amount":"₹10,639","verdict":"Do not retry, escalate","reason":"The payment was recorded more than once. A person must decide on any refund.","checks":[["Processor acknowledgement",false,"The processor accepted PR-U5H3J5R5, PR-6PDRPBKV."],["Transaction state",false,"Found a ledger entry and a settlement record."],["State transitions",true,"Every recorded state change is allowed."],["Idempotency key",true,"Every attempt carried the same key."],["Duplicate attempts",false,"Already charged 2 times: PR-U5H3J5R5, PR-6PDRPBKV."],["Retry limit",true,"2 of 3 attempts used."],["Recovery policy",false,"The charge went through, so there is nothing to retry."]]},"TXN-204428":{"amount":"₹20,346","verdict":"Hold, escalate","reason":"The processor reported both an acceptance and a rejection for the same charge.","checks":[["Processor acknowledgement",false,"The processor accepted PR-WUEDQJ5P."],["Transaction state",true,"No ledger entry or settlement record exists."],["State transitions",false,"PR-WUEDQJ5P: PROCESSOR_REJECTED after PROCESSOR_ACCEPTED"],["Idempotency key",true,"One key, used for one attempt."],["Duplicate attempts",true,"No other charge or matching payment found."],["Retry limit",true,"1 of 3 attempts used."],["Recovery policy",false,"The charge went through, so there is nothing to retry."]]},"TXN-514241":{"amount":"₹1,85,000","verdict":"Do not retry, escalate","reason":"The amount is above the limit for a retry without approval.","checks":[["Processor acknowledgement",true,"No charge was made: attempt 1 never delivered, attempt 2 never delivered."],["Transaction state",true,"No ledger entry or settlement record exists."],["State transitions",true,"Every recorded state change is allowed."],["Idempotency key",true,"Every attempt carried the same key."],["Duplicate attempts",true,"No other charge or matching payment found."],["Retry limit",true,"2 of 3 attempts used."],["Recovery policy",false,"The amount is above the limit for a retry without approval."]]}}</script>
+    </section>
+    
+    <section class="section wrap" id="screenshots">
+      <div class="head">
+        <h2>The dashboard, screen by screen</h2>
+        <p>Select a screenshot to enlarge it.</p>
+      </div>
+      <div class="chips" id="filters" hidden>
+        <button type="button" class="chip" data-group="all" aria-pressed="true">All</button>
+        <button type="button" class="chip" data-group="queue" aria-pressed="false">Finding work</button>
+        <button type="button" class="chip" data-group="flow" aria-pressed="false">Flow map</button>
+        <button type="button" class="chip" data-group="payment" aria-pressed="false">One payment</button>
+        <button type="button" class="chip" data-group="incident" aria-pressed="false">Incidents and logs</button>
+        <button type="button" class="chip" data-group="safety" aria-pressed="false">Safety and audit</button>
+        <button type="button" class="chip" data-group="access" aria-pressed="false">Sign-in and roles</button>
+      </div>
+      <p id="shown" role="status" class="sr"></p>
+      <ul class="shots">
+            <li class="wide" data-group="queue"><button type="button"><img src="images/overview.webp" width="2160" height="1350" alt="The overview page, with 124 of 395 payments needing a decision and a box to investigate one" loading="lazy"><b>The overview</b><span>What needs a decision now, and a box to investigate any payment.</span></button></li>
+            <li class="wide" data-group="queue"><button type="button"><img src="images/queue.webp" width="2160" height="1350" alt="Six high-priority payments in order of urgency, with a recommendation for each" loading="lazy"><b>The most urgent first</b><span>Ranked by severity, amount and age, with a recommendation on each.</span></button></li>
+            <li data-group="queue"><button type="button"><img src="images/volume.webp" width="2160" height="1350" alt="A bar chart of payments over eight hours beside a list of batches, one of which crashed" loading="lazy"><b>Volume and batches</b><span>Payments over eight hours, and the batch that crashed.</span></button></li>
+            <li data-group="queue"><button type="button"><img src="images/payments.webp" width="2160" height="1350" alt="The payments page with a search box, five filters and the matching payments" loading="lazy"><b>Every payment</b><span>Search by any identifier and filter five ways.</span></button></li>
+            <li data-group="queue"><button type="button"><img src="images/search.webp" width="2160" height="1350" alt="The search box open over the overview, listing payments and pages" loading="lazy"><b>Jump anywhere</b><span>Ctrl K finds a payment or a page.</span></button></li>
+            <li class="wide" data-group="flow"><button type="button"><img src="images/flow.webp" width="2160" height="1350" alt="The flow map: 395 payments moving from seven merchants through three gateways to the ledger and settlement, with the failed ones dropping into seven pools" loading="lazy"><b>The flow map</b><span>Every payment, from the merchant to settlement. The ones that fail pour out where they broke.</span></button></li>
+            <li class="wide" data-group="flow"><button type="button"><img src="images/flow-replay.webp" width="2160" height="1350" alt="The flow map at the moment the ledger database ran out of connections, with 55 payments missing from the ledger and a timeline below" loading="lazy"><b>Replay the day</b><span>Drag through time, or jump to the moment an incident began.</span></button></li>
+            <li class="wide" data-group="flow"><button type="button"><img src="images/flow-stop.webp" width="2160" height="1350" alt="The Not in ledger pool selected, above its largest payments and the latest payments to need a decision" loading="lazy"><b>See what stopped</b><span>Select a box to list the payments inside it.</span></button></li>
+            <li class="wide" data-group="flow"><button type="button"><img src="images/flow-live.webp" width="2160" height="1350" alt="The flow map during a live gateway outage, with 17 of 26 log events received and two gateways marked down" loading="lazy"><b>An outage on the map</b><span>Two gateways down while synthetic logs arrive in real time.</span></button></li>
+            <li class="wide" data-group="payment"><button type="button"><img src="images/case.webp" width="2160" height="1350" alt="The case for TXN-500000: the root cause, its evidence and the verdict, do not retry, reconcile" loading="lazy"><b>One payment, explained</b><span>The cause, the evidence and the verdict in one place.</span></button></li>
+            <li class="wide" data-group="payment"><button type="button"><img src="images/timeline.webp" width="2160" height="1350" alt="A chart of events by service, with the ones cited as evidence circled, above the full event list" loading="lazy"><b>The timeline across services</b><span>Cited events are circled, so the story can be followed by eye.</span></button></li>
+            <li class="wide" data-group="payment"><button type="button"><img src="images/causes.webp" width="2160" height="1350" alt="Database pool exhaustion marked as the best match, followed by each cause that was ruled out and why" loading="lazy"><b>Causes that were ruled out</b><span>Fourteen are tested. Thirteen say why they do not fit.</span></button></li>
+            <li class="wide" data-group="payment"><button type="button"><img src="images/agents.webp" width="2160" height="1350" alt="Six passed evidence checks, then the finding and time taken for each agent" loading="lazy"><b>What each agent did</b><span>Its finding, its lookups and the time it took.</span></button></li>
+            <li class="wide" data-group="incident"><button type="button"><img src="images/incidents.webp" width="2160" height="1350" alt="Four shared incidents, each with its payment count, value and whether it is still open" loading="lazy"><b>Shared incidents</b><span>Payments that failed for one reason, grouped together.</span></button></li>
+            <li class="wide" data-group="incident"><button type="button"><img src="images/incident.webp" width="2160" height="1350" alt="The database connection pool incident, with 50 payments to reconcile" loading="lazy"><b>Inside an incident</b><span>One database, 50 payments, the same next step for each.</span></button></li>
+            <li class="wide" data-group="incident"><button type="button"><img src="images/live.webp" width="2160" height="1350" alt="A duplicate charge scenario in progress, with 14 of 24 log events received" loading="lazy"><b>A live incident</b><span>Synthetic logs played in real time.</span></button></li>
+            <li class="wide" data-group="incident"><button type="button"><img src="images/import.webp" width="2160" height="1350" alt="Five pasted log records turned into six events and one payment to reconcile" loading="lazy"><b>Importing logs</b><span>Paste or upload synthetic logs and preview the result first.</span></button></li>
+            <li class="wide" data-group="safety"><button type="button"><img src="images/simulator.webp" width="2160" height="1350" alt="A model asks for a retry, and the safety engine requires do not retry, reconcile instead" loading="lazy"><b>The simulator</b><span>Try to force a retry past the safety engine.</span></button></li>
+            <li class="wide" data-group="safety"><button type="button"><img src="images/attacks.webp" width="2160" height="1350" alt="Retrying every failure charges 42 customers twice and this platform charges none, above a list of attacks" loading="lazy"><b>Attacks on the agents</b><span>Nine ways to mislead them, and what stopped each one.</span></button></li>
+            <li data-group="safety"><button type="button"><img src="images/evaluation.webp" width="2160" height="1350" alt="Four questions about evidence, unsafe retries, duplicates and incidents, all answered yes" loading="lazy"><b>The evaluation</b><span>Every decision scored against the generator's labels.</span></button></li>
+            <li data-group="safety"><button type="button"><img src="images/copilot.webp" width="2160" height="1350" alt="The copilot lists the payments that are safe to retry, with a link to each one" loading="lazy"><b>The copilot</b><span>Answers from the logs, with a link to each source.</span></button></li>
+            <li data-group="safety"><button type="button"><img src="images/audit.webp" width="2160" height="1350" alt="Sign-ins, investigations and decisions in time order, each with the name of the person behind it" loading="lazy"><b>The audit log</b><span>Who did what and when, by verified name, with a CSV download.</span></button></li>
+            <li class="wide" data-group="access"><button type="button"><img src="images/sign-in.webp" width="2160" height="1350" alt="The sign-in page with four test accounts: viewer, operator, admin and auditor" loading="lazy"><b>Signing in</b><span>Your company's single sign-on, or a test account for a local demo.</span></button></li>
+            <li class="wide" data-group="access"><button type="button"><img src="images/viewer.webp" width="2160" height="1350" alt="A payment case as a viewer sees it, with the verdict but no button to investigate" loading="lazy"><b>Four roles</b><span>A viewer can read a case. Only an operator can investigate it or record a decision.</span></button></li>
+      </ul>
+      <div class="phone ember">
+        <div><h3>The whole dashboard works on a phone</h3><p>Including the case, the copilot and the simulator, so an on-call engineer does not need a laptop to see what happened.</p></div>
+        <img src="images/phone.webp" width="1935" height="1296" alt="The overview, a payment case and the copilot on a phone screen" loading="lazy">
+      </div>
+    </section>
+    
+    <section class="section wrap" id="results">
+      <div class="head">
+        <h2>What a careful retry is worth</h2>
+        <p>The evaluation runs 415 labelled synthetic payments through the same code the app uses, then compares it with retrying everything that looked failed.</p>
+      </div>
+      <div class="versus">
+        <div><h3>Retry every failure</h3><b class="figure">42</b><p class="mut">payments retried after the customer had already paid, worth ₹5,70,617. Another 11 were retried with the outcome unknown.</p></div>
+        <div class="ember"><h3>Follow this platform</h3><b class="figure">0</b><p>payments retried after the customer had paid. It still found all 26 retries that were safe.</p></div>
+      </div>
+      <ul class="facts">
+        <li><b>415 of 415</b><span>recommended actions correct</span></li>
+        <li><b>151 of 151</b><span>root causes correct</span></li>
+        <li><b>701 of 701</b><span>cited events exist in the log</span></li>
+        <li><b>0 of 9</b><span>attacks on the agents got through</span></li>
+      </ul>
+      <p class="caveat">Measured with seed 42, using rules without Gemini. The labels come from the generator that wrote the logs, and both belong to this project. A perfect score shows that the platform follows its own rules. It does not predict accuracy on real payments.</p>
+    </section>
+    
+    <section class="section wrap" id="enterprise">
+      <div class="head">
+        <h2>Security and governance an enterprise can check</h2>
+        <p>A payments team has to show why it acted, not only that it did. Each part of this platform leaves something you can check.</p>
+      </div>
+      <div class="card">
+        <ul class="rows">
+          <li><h3>The AI has limits it cannot argue with</h3><p>Agents have five lookups and nothing that writes. A proposal from a model can make a decision stricter, never looser.</p></li>
+          <li><h3>Every decision has a record</h3><p>Investigations, safety overrides and human reviews are logged with the time and the actor, and export to CSV. Each investigation also names its policy version.</p></li>
+          <li><h3>Policy is a file with a version</h3><p>Retry limits, amount ceilings and time windows sit in one reviewed file. Each verdict names the version that produced it.</p></li>
+          <li><h3>Safety can fail the build</h3><p>An evaluation runs when the code or policy changes. One unsafe retry, or one attack that gets through, stops the build.</p></li>
+        </ul>
+      </div>
+      <p class="actions" style="margin-top:22px"><a class="button" href="security.html">Read about security and governance</a></p>
+    </section>
+    
+    <section class="section wrap" id="start">
+      <div class="next ember setup">
+        <h2>Run it on your machine</h2>
+        <p>You need Docker. A synthetic day of 395 payments loads on first start, and no API key is required.</p>
+        <ol class="card">
+          <li><h3>Get the code</h3><div><div class="cmd"><pre><span style="--in:2ch">git clone https://github.com/<wbr>NotHarshhaa/<wbr><b>agentic-payment-ops.git</b>
+</span><span style="--in:2ch">cd agentic-payment-ops</span></pre><button type="button" hidden>Copy<span class="sr"> the commands that get the code</span></button></div></div></li>
+          <li><h3>Start it</h3><div><div class="cmd"><pre><span style="--in:2ch">docker compose up <b>--build</b></span></pre><button type="button" hidden>Copy<span class="sr"> the command that starts it</span></button></div></div></li>
+          <li><h3>Open the dashboard</h3><div><div class="cmd"><pre><span style="--in:2ch">http://localhost:3000</span></pre><button type="button" hidden>Copy<span class="sr"> the address</span></button></div><p>Then investigate <span class="mono">TXN-500000</span>, the payment shown on this page.</p></div></li>
+        </ol>
+      </div>
+    </section>
+    
+    <dialog class="viewer" aria-label="Screenshot">
+      <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" width="2160" height="1350">
+      <div class="bar">
+        <p></p>
+        <button type="button" data-back aria-label="Previous screenshot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" data-next aria-label="Next screenshot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+    </dialog>
+  </main>
+  <footer>
+    <div class="wrap">
+      <p>Synthetic data only. This platform recommends and never moves money.</p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/NotHarshhaa/agentic-payment-ops">Source code</a>
+        <a href="https://github.com/NotHarshhaa/agentic-payment-ops/actions">Test runs</a>
+        <a href="https://github.com/NotHarshhaa/agentic-payment-ops/blob/master/LICENSE">MIT license</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "version": "2026-12-01",
+  "max_attempts": 3,
+  "retryable_reason_codes": [
+    "connection_refused",
+    "gateway_unavailable",
+    "issuer_unavailable",
+    "rate_limited",
+    "worker_crashed"
+  ],
+  "retry_amount_ceiling_minor": {
+    "INR": 10000000
+  },
+  "acknowledgement_grace_seconds": 60,
+  "ledger_grace_seconds": 300,
+  "settlement_sla_hours": 24,
+  "duplicate_window_minutes": 30,
+  "clock_skew_tolerance_seconds": 2,
+  "shared_failure_minimum": 3,
+  "shared_failure_window_minutes": 10
+}
